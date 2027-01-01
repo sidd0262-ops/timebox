@@ -34,13 +34,19 @@ function save() {
 }
 
 /* ---------- 글꼴 (모두 OFL 무료 글꼴, style.css의 @font-face와 짝) ---------- */
-const FONTS = {
-  brush: ['나눔손글씨 붓', '"TB Brush"'],
-  pen: ['나눔손글씨 펜', '"TB Pen"'],
-  melody: ['하이멜로디', '"TB Melody"'],
-  batang: ['고운바탕', '"TB Batang"'],
-  dodum: ['고운돋움', '"TB Dodum"'],
-  myung: ['송명', '"TB Myung"'],
+const FONTS = {          // [이름, 글꼴, 느낌]
+  brush: ['나눔손글씨 붓', '"TB Brush"', '기본 붓글씨'],
+  eastsea: ['동해독도', '"TB EastSea"', '거친 붓글씨'],
+  yeonsung: ['연성', '"TB Yeonsung"', '옛 간판 글씨'],
+  pen: ['나눔손글씨 펜', '"TB Pen"', '펜 메모'],
+  gaegu: ['개구', '"TB Gaegu"', '연필 손글씨'],
+  gamja: ['감자꽃', '"TB Gamja"', '정겨운 손글씨'],
+  melody: ['하이멜로디', '"TB Melody"', '귀여운 손글씨'],
+  jua: ['주아', '"TB Jua"', '둥글둥글'],
+  dodum: ['고운돋움', '"TB Dodum"', '깔끔함'],
+  batang: ['고운바탕', '"TB Batang"', '차분한 책'],
+  myeongjo: ['나눔명조', '"TB Myeongjo"', '단정한 책'],
+  myung: ['송명', '"TB Myung"', '굵고 고전적'],
 };
 const fontStack = k => `${(FONTS[k] || FONTS.brush)[1]}, "Gowun Batang", serif`;
 function applyFont() { document.documentElement.style.setProperty('--brush', fontStack(S.settings.font)); }
@@ -532,9 +538,7 @@ $('#settingsOpen').onclick = openSettings;
 function openSettings() {
   const st = S.settings;
   const b = openSheet('설정', `
-    <p class="sheet-label">글꼴</p>
-    <div class="fonts">${Object.keys(FONTS).map(k => `<button data-font="${k}" aria-pressed="${k === st.font}"><span style='font-family:${fontStack(k)}'>오늘의 한 걸음</span><small>${FONTS[k][0]}</small></button>`).join('')}</div>
-    <p class="sheet-label">알림</p>
+    <button class="setting font-row" data-fonts><span class="lbl">글꼴<small>굴려서 고르기</small></span><b>${(FONTS[st.font] || FONTS.brush)[0]}</b><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
     <label class="setting"><span class="lbl">오전 알림<small>오늘 할 일 입력하기</small></span>
       <input type="checkbox" class="switch" data-k="morningOn" ${st.morningOn ? 'checked' : ''}>
       <input type="time" data-k="morning" value="${st.morning}"></label>
@@ -554,10 +558,7 @@ function openSettings() {
     <div class="btn-row"><button class="btn light" data-export>내보내기</button><button class="btn light" data-import>불러오기</button></div>
     <input type="file" accept="application/json,.json" data-file hidden>`);
 
-  $$('[data-font]', b).forEach(btn => btn.onclick = () => {
-    S.settings.font = btn.dataset.font; save(); applyFont();
-    $$('[data-font]', b).forEach(x => x.setAttribute('aria-pressed', x === btn));
-  });
+  $('[data-fonts]', b).onclick = openFontWheel;
   bindAlarmInputs(b);
   $('[data-perm]', b).onclick = async () => {
     if (!('Notification' in window)) return;
@@ -581,6 +582,48 @@ function openSettings() {
         save(); applyFont(); rollover(); closeSheet(); render(); scheduleAlarms(); toast('불러왔어요');
       });
     } catch (e) { toast('백업 파일이 아니에요'); }
+  };
+}
+
+/* 글꼴 고르기 휠: 위아래로 굴리면 가운데 온 글꼴이 바로 미리보기에 나옴 */
+function openFontWheel() {
+  const ROW = 48, keys = Object.keys(FONTS);
+  const b = openSheet('글꼴 고르기', `
+    <p class="font-demo">오늘 하루도 천천히,<br>작은 한 걸음이면 충분해요</p>
+    <div class="wheel"><ul class="wheel-list" role="listbox" tabindex="0" aria-label="글꼴">${keys.map((k, i) =>
+      `<li role="option" id="font-${k}" data-i="${i}"><span>${FONTS[k][0]}</span><small>${FONTS[k][2]}</small></li>`).join('')}</ul></div>
+    <div class="btn-row"><button class="btn light" data-no>취소</button><button class="btn" data-ok>이 글꼴로 쓰기</button></div>`);
+  const list = $('.wheel-list', b), items = $$('li', list), demo = $('.font-demo', b);
+  let cur = -1, waiting = false;
+  const paint = () => {
+    waiting = false;
+    const pos = list.scrollTop / ROW;
+    const now = Math.max(0, Math.min(keys.length - 1, Math.round(pos)));
+    items.forEach((li, i) => {
+      const d = Math.min(3, Math.abs(i - pos));
+      li.style.opacity = 1 - d * .27;
+      li.style.transform = `scale(${1 - d * .06})`;
+      if (d < 3 && !li.style.fontFamily) li.style.fontFamily = fontStack(keys[i]);   // 보이는 글꼴만 내려받기
+    });
+    if (now === cur) return;
+    cur = now;
+    demo.style.fontFamily = fontStack(keys[cur]);
+    items.forEach((li, i) => li.setAttribute('aria-selected', i === cur));
+    list.setAttribute('aria-activedescendant', items[cur].id);
+  };
+  const go = (i, smooth) => list.scrollTo({ top: Math.max(0, Math.min(keys.length - 1, i)) * ROW, behavior: smooth ? 'smooth' : 'auto' });
+  list.addEventListener('scroll', () => { if (!waiting) { waiting = true; requestAnimationFrame(paint); } }, { passive: true });
+  list.onclick = e => { const li = e.target.closest('li'); if (li) go(+li.dataset.i, true); };
+  list.onkeydown = e => {
+    const to = { ArrowDown: cur + 1, ArrowUp: cur - 1, Home: 0, End: keys.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); go(to, false); }
+  };
+  go(Math.max(0, keys.indexOf(S.settings.font)), false);
+  paint();
+  $('[data-no]', b).onclick = openSettings;
+  $('[data-ok]', b).onclick = () => {
+    S.settings.font = keys[cur]; save(); applyFont(); closeSheet();
+    toast(`글꼴을 바꿨어요 · ${FONTS[keys[cur]][0]}`);
   };
 }
 

@@ -13,6 +13,12 @@
 @font-face { font-family: "TB Batang"; src: url(fonts/GowunBatang-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 72%; }
 @font-face { font-family: "TB Dodum"; src: url(fonts/GowunDodum-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 72%; }
 @font-face { font-family: "TB Myung"; src: url(fonts/SongMyung-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 76%; }
+@font-face { font-family: "TB Gaegu"; src: url(fonts/Gaegu-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 86%; }
+@font-face { font-family: "TB Gamja"; src: url(fonts/GamjaFlower-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 86%; }
+@font-face { font-family: "TB EastSea"; src: url(fonts/EastSeaDokdo-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 108%; }
+@font-face { font-family: "TB Yeonsung"; src: url(fonts/YeonSung-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 86%; }
+@font-face { font-family: "TB Myeongjo"; src: url(fonts/NanumMyeongjo-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 72%; }
+@font-face { font-family: "TB Jua"; src: url(fonts/Jua-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 78%; }
 
 :root {
   --paper: #e9e8e4;        /* 한지 바탕 */
@@ -130,7 +136,7 @@ body:has(#sheet:not([hidden])) .haze i { animation-play-state: paused; }
   transform: rotate(-4deg);
   box-shadow: inset 0 0 0 1.5px #ffffff66;
 }
-#todayDate { font-family: var(--brush); font-weight: 400; font-size: 38px; }
+#todayDate { font-family: var(--brush); font-weight: 400; font-size: min(38px, 8.2vw); white-space: nowrap; }
 .progress { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
 .icon {
   width: 44px; height: 44px;
@@ -447,15 +453,33 @@ h2 {
 .setting .lbl { flex: 1; }
 .setting .lbl small { display: block; color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
 .setting input[type=time] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 4px; border: 1px solid #0003; background: #fbfbf9; }
-/* 글꼴 고르기 */
-.fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.fonts button {
-  border: 1.5px solid var(--ink-faint); border-radius: 4px 6px 5px 7px; background: #fbfbf9aa;
-  padding: 8px 10px; text-align: left; min-width: 0;
+/* 글꼴 고르기: 설정의 한 줄 → 굴려서 고르는 휠 */
+.font-row { width: 100%; border: 0; border-bottom: 1px solid var(--ink-faint); background: none; text-align: left; }
+.font-row b { font-family: var(--brush); font-weight: 400; font-size: 25px; line-height: 30px; }
+.font-demo {
+  margin: 0 0 14px; padding: 16px 14px; min-height: 92px; text-align: center; word-break: keep-all;
+  background: #fbfbf9cc; border: 1px solid var(--ink-faint); border-radius: 4px 6px 5px 7px;
+  font-size: 27px; line-height: 36px;
 }
-.fonts button span { display: block; font-size: 25px; line-height: 32px; white-space: nowrap; overflow: hidden; }
-.fonts button small { font-size: 12px; color: var(--ink-soft); }
-.fonts button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.wheel { position: relative; height: 240px; }
+.wheel::before {                  /* 가운데 고른 자리 */
+  content: ""; position: absolute; left: 0; right: 0; top: 96px; height: 48px;
+  background: #1d1d1c12; border-radius: 8px; pointer-events: none;
+}
+.wheel-list {
+  position: relative; height: 100%; margin: 0; padding: 96px 0; list-style: none;
+  overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain;
+  scrollbar-width: none; outline: 0; border-radius: 8px;
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+}
+.wheel-list::-webkit-scrollbar { display: none; }
+.wheel-list:focus-visible { box-shadow: inset 0 0 0 2px var(--ink-soft); }
+.wheel-list li {
+  height: 48px; scroll-snap-align: center; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px;
+  font-size: 27px; line-height: 1; white-space: nowrap;
+}
+.wheel-list li small { font-family: var(--ui); font-size: 12.5px; color: var(--ink-soft); }
 .switch { width: 22px; height: 22px; accent-color: var(--ink); }
 .btn {
   display: block; width: 100%; margin-top: 10px;
