@@ -3,7 +3,7 @@
 나만 쓰는 한지·수묵 디자인 타임박스 PWA. 휴대폰 홈 화면에 설치해서 사용.
 
 - GitHub: https://github.com/sidd0262-ops/timebox
-- 파일: index.html, app.js(로직), style.css, sw.js(서비스 워커), manifest.webmanifest, icons/, textures/(ink.svg, fiber.svg)
+- 파일: index.html, app.js(로직), style.css, sw.js(서비스 워커), manifest.webmanifest, icons/, textures/(ink.webp, fiber.webp), fonts/(무료 OFL 글꼴, 라이선스는 fonts/licenses/)
 - 빌드 없음: 정적 파일 그대로 배포. 로컬 미리보기는 `python -m http.server 8766`
 - 데이터는 기기 브라우저 localStorage(`timebox.v1`)에만 저장. 기기 간 옮길 땐 앱 안의 내보내기/불러오기 사용
 - 키(`timebox.v1`) 구조를 바꾸면 기존 기록이 사라질 수 있으니 반드시 마이그레이션 코드 추가
@@ -15,6 +15,7 @@
 - 2026-11-17: 첫 화면 말씀 위의 "오늘의 말씀" 글자 삭제. 캐시 timebox-v8
 - 2026-11-18: "내일로 넘긴 일"에 되돌리기 버튼 추가(다음날 키워드에서 빼고 오늘 할 일로 복귀, 순위도 유지). "순위 없이 끝낸 일" → "끝낸 일"로 이름 변경. 캐시 timebox-v9
 - 2026-11-18: 폰에 옛 화면이 남는 문제 → 서비스 워커가 HTTP 캐시를 거치지 않고 항상 최신 확인(`cache: no-cache`), 앱을 열 때마다 새 버전 확인 후 자동 새로고침 1회. 캐시 timebox-v10. 배포는 GitHub Pages(main 자동)
+- 2027-01-02 (Windows): 첫 화면 [건너뛰기](그날은 다시 안 물음, `days[날짜].reflectSkip`, 쓰던 답은 저장) + 질문 위 안내 문구. 설정에 글꼴 6가지(`settings.font`, app.js `FONTS` ↔ style.css `@font-face`). 글쓰기 버벅거림 해결: 구글 글꼴 조각 → 앱 안 통글꼴, 한지·산수 무늬 svg(필터) → webp, 글 쓰는 화면에서 배경 움직임 멈춤. 글을 쓰는 중에는 새 버전 자동 새로고침 안 함. 캐시 timebox-v11, 글꼴은 `timebox-fonts-v1`에 따로 보관(글꼴 파일을 바꾸면 번호 올리기)
 - 남은 일: 폰에서 확인 후 알림 기본 시간(오후 21:00) 등 수정 요청 반영
 
 ## 내 프로젝트 생태계 (모든 저장소 공통)

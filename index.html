@@ -10,13 +10,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="타임박스">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Song+Myung&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <img class="ink-bg" src="textures/ink.svg" alt="" aria-hidden="true">
+  <img class="ink-bg" src="textures/ink.webp" alt="" aria-hidden="true">
   <div class="haze" aria-hidden="true"><i></i><i></i><i></i></div>
   <!-- 왼쪽 기록 바 -->
   <aside id="history" aria-label="지난 기록">
@@ -72,13 +69,14 @@
     </main>
   </div>
 
-  <!-- 1단계: 말씀과 세 질문 (모두 답해야 시작) -->
+  <!-- 1단계: 말씀과 세 질문 (답하거나 건너뛰기) -->
   <section id="wordScreen" class="screen" hidden>
     <div class="screen-inner word-inner">
       <div class="word">
         <blockquote class="word-text"><span style="animation-delay:0.30s">그러므로 내일 일을 걱정하지 말라.</span><span style="animation-delay:0.65s">내일 일은 내일이</span><span style="animation-delay:1.00s">맡아서 걱정할 것이요,</span><span style="animation-delay:1.35s">한 날의 괴로움은</span><span style="animation-delay:1.70s">그날에 겪는 것으로 충분하다.</span></blockquote>
         <p class="word-ref">마태복음 6장 34절</p>
       </div>
+      <p class="guide"><strong>하루의 생각을 건강하게 시작해 봐요</strong>아래 질문에 답해 보세요</p>
       <ol class="reflect">
         <li style="animation-delay:1.80s">
           <label for="rq1"><b>一</b>내일로 미뤄 두어도 괜찮은 걱정 하나는 무엇인가요? 그것을 내려놓으면 무엇이 가벼워지나요?</label>
@@ -104,6 +102,7 @@
         <button class="btn light" id="wordPerm" hidden>알림 허용하기</button>
       </div>
       <div class="screen-actions">
+        <button id="wordSkip" class="ghost">건너뛰기</button>
         <button id="wordNext" class="primary" disabled>세 질문에 답하면 시작할 수 있어요</button>
       </div>
     </div>

@@ -14,7 +14,7 @@ const MAX_RANK = 10;
 /* ---------- 저장 ---------- */
 const DEFAULTS = {
   days: {},
-  settings: { morningOn: true, morning: '07:00', deadlineOn: true, deadline: '21:00' },
+  settings: { morningOn: true, morning: '07:00', deadlineOn: true, deadline: '21:00', font: 'brush' },
   meta: {},
 };
 let S = load();
@@ -32,6 +32,19 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장하지 못했어요 (저장 공간 확인)'); }
 }
+
+/* ---------- 글꼴 (모두 OFL 무료 글꼴, style.css의 @font-face와 짝) ---------- */
+const FONTS = {
+  brush: ['나눔손글씨 붓', '"TB Brush"'],
+  pen: ['나눔손글씨 펜', '"TB Pen"'],
+  melody: ['하이멜로디', '"TB Melody"'],
+  batang: ['고운바탕', '"TB Batang"'],
+  dodum: ['고운돋움', '"TB Dodum"'],
+  myung: ['송명', '"TB Myung"'],
+};
+const fontStack = k => `${(FONTS[k] || FONTS.brush)[1]}, "Gowun Batang", serif`;
+function applyFont() { document.documentElement.style.setProperty('--brush', fontStack(S.settings.font)); }
+applyFont();
 
 /* ---------- 날짜 ---------- */
 const pad2 = n => String(n).padStart(2, '0');
@@ -354,12 +367,14 @@ const answers = () => $$('.rq').map(t => t.value.trim());
 function updateWordNext() {
   const left = answers().filter(v => !v).length;
   const btn = $('#wordNext');
+  const label = left ? `${left}개 질문이 남았어요` : '오늘 시작하기';
+  if (btn.textContent === label) return;    // 글자를 칠 때마다 다시 그리지 않게
   btn.disabled = left > 0;
-  btn.textContent = left ? `${left}개 질문이 남았어요` : '오늘 시작하기';
+  btn.textContent = label;
 }
 let thisReflect = null;
 function showWord() {
-  thisReflect = null;               // 앱을 열 때마다: 말씀 → 세 질문 (모두 답해야 시작)
+  thisReflect = null;               // 앱을 열 때마다: 말씀 → 세 질문 (답하거나 건너뛰기)
   $$('.rq').forEach(t => { t.value = ''; });
   updateWordNext();
   bindAlarmInputs($('.alarm-set')); syncWordPerm();
@@ -404,14 +419,22 @@ function closeScreens() {
   $('#dumpScreen').hidden = true;
   maybeDeadlineCheck();
 }
-$('#wordNext').onclick = () => {
+function saveReflect() {
   const a = answers();
-  if (a.some(v => !v)) return;
-  const qa = QUESTIONS.map((q, i) => ({ q, a: a[i] }));
+  const qa = QUESTIONS.map((q, i) => ({ q, a: a[i] })).filter(x => x.a);
+  if (!qa.length) return;
   if (thisReflect) thisReflect.qa = qa;     // 생각 쏟기에서 돌아와 고친 경우: 새로 쌓지 않고 고치기
   else (day(T).reflect ||= []).push(thisReflect = { at: Date.now(), qa });
-  save();
+}
+$('#wordNext').onclick = () => {
+  if (answers().some(v => !v)) return;
+  saveReflect(); save();
   showDump(true);
+};
+$('#wordSkip').onclick = () => {           // 건너뛰기: 쓰던 답이 있으면 남기고, 오늘은 다시 묻지 않음
+  saveReflect();
+  day(T).reflectSkip = true; save();
+  if (todayReady()) { closeScreens(); render(); } else showDump(true);
 };
 $('#dumpBack').onclick = () => {           // 질문에서 왔으면 질문으로, 아니면 오늘 화면으로
   if (dumpFromWord) { $('#dumpScreen').hidden = true; $('#wordScreen').hidden = false; dumpFromWord = false; }
@@ -509,6 +532,9 @@ $('#settingsOpen').onclick = openSettings;
 function openSettings() {
   const st = S.settings;
   const b = openSheet('설정', `
+    <p class="sheet-label">글꼴</p>
+    <div class="fonts">${Object.keys(FONTS).map(k => `<button data-font="${k}" aria-pressed="${k === st.font}"><span style='font-family:${fontStack(k)}'>오늘의 한 걸음</span><small>${FONTS[k][0]}</small></button>`).join('')}</div>
+    <p class="sheet-label">알림</p>
     <label class="setting"><span class="lbl">오전 알림<small>오늘 할 일 입력하기</small></span>
       <input type="checkbox" class="switch" data-k="morningOn" ${st.morningOn ? 'checked' : ''}>
       <input type="time" data-k="morning" value="${st.morning}"></label>
@@ -528,6 +554,10 @@ function openSettings() {
     <div class="btn-row"><button class="btn light" data-export>내보내기</button><button class="btn light" data-import>불러오기</button></div>
     <input type="file" accept="application/json,.json" data-file hidden>`);
 
+  $$('[data-font]', b).forEach(btn => btn.onclick = () => {
+    S.settings.font = btn.dataset.font; save(); applyFont();
+    $$('[data-font]', b).forEach(x => x.setAttribute('aria-pressed', x === btn));
+  });
   bindAlarmInputs(b);
   $('[data-perm]', b).onclick = async () => {
     if (!('Notification' in window)) return;
@@ -548,7 +578,7 @@ function openSettings() {
       if (!data.days) throw 0;
       confirmSheet('백업을 불러올까요?', '지금 이 기기의 기록이 백업 파일 내용으로 바뀌어요.', '불러오기', () => {
         S = data; S.settings = { ...DEFAULTS.settings, ...(S.settings || {}) }; S.meta = S.meta || {};
-        save(); rollover(); closeSheet(); render(); scheduleAlarms(); toast('불러왔어요');
+        save(); applyFont(); rollover(); closeSheet(); render(); scheduleAlarms(); toast('불러왔어요');
       });
     } catch (e) { toast('백업 파일이 아니에요'); }
   };
@@ -722,10 +752,10 @@ function startOfDay() {
   if (todayReady()) { closeScreens(); return; }  // 오늘 할 일을 이미 입력했으면 바로 오늘 할 일 창
   showWord();                    // 아직이면: 말씀 → 세 질문 → 생각 쏟기
 }
-/* 오늘 세 질문에 답했고 할 일도 들어가 있으면 첫 화면을 건너뜀 */
+/* 오늘 세 질문에 답했고(또는 건너뛰었고) 할 일도 들어가 있으면 첫 화면을 건너뜀 */
 function todayReady() {
   const d = S.days[T];
-  return !!(d?.reflect?.length && d.tasks.some(t => t.status === 'open' || t.status === 'done'));
+  return !!((d?.reflect?.length || d?.reflectSkip) && d.tasks.some(t => t.status === 'open' || t.status === 'done'));
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -740,6 +770,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadSW || reloaded) return;
+    if ($$('textarea, .kwedit').some(t => t.value.trim())) return;   // 쓰던 글이 지워지지 않게, 다음에 열 때 반영
     reloaded = true; location.reload();
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {

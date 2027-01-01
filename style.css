@@ -1,6 +1,19 @@
 /* =========================================================
    타임박스 — 한지 · 먹 · 붓펜
    ========================================================= */
+/* 글꼴: 모두 OFL(무료) — 라이선스 원문은 fonts/licenses/
+   조각으로 나눠 받으면 글을 쓰는 중에 글꼴을 내려받아 버벅거리므로, 파일 하나로 통째로 둔다 */
+@font-face { font-family: "Song Myung"; src: url(fonts/SongMyung-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Gowun Batang"; src: url(fonts/GowunBatang-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Gowun Batang"; src: url(fonts/GowunBatang-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+/* 손글씨 자리에 쓰는 글꼴: 글꼴마다 크기가 달라 붓글씨에 맞춰 줄임 */
+@font-face { font-family: "TB Brush"; src: url(fonts/NanumBrushScript-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "TB Pen"; src: url(fonts/NanumPenScript-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 96%; }
+@font-face { font-family: "TB Melody"; src: url(fonts/HiMelody-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 84%; }
+@font-face { font-family: "TB Batang"; src: url(fonts/GowunBatang-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 72%; }
+@font-face { font-family: "TB Dodum"; src: url(fonts/GowunDodum-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 72%; }
+@font-face { font-family: "TB Myung"; src: url(fonts/SongMyung-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; size-adjust: 76%; }
+
 :root {
   --paper: #e9e8e4;        /* 한지 바탕 */
   --paper-light: #f4f4f1;  /* 찢어 낸 한지 조각 */
@@ -11,7 +24,7 @@
   --ink-faint: #1d1d1c24;
   --seal: #2b2b2a;         /* 먹 낙관 */
   --ochre: #8a8984;        /* 옅은 먹 */
-  --brush: "Nanum Brush Script", "Song Myung", serif;
+  --brush: "TB Brush", "Song Myung", serif;   /* 설정에서 고른 글꼴로 바뀜 (app.js FONTS) */
   --serif: "Song Myung", "Gowun Batang", serif;
   --ui: "Gowun Batang", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", serif;
   /* 안개 낀 수묵 하늘: 위는 비고 아래로 갈수록 먹이 번짐 */
@@ -45,7 +58,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #history, .screen { background-color: #e3e3e0; background-image: var(--wash); }
 .hanji, main, #dumpText, .rq, #sheet {
   background-color: #f6f5f1;
-  background-image: url(textures/fiber.svg);
+  background-image: url(textures/fiber.webp); background-size: 420px 420px;
   box-shadow: 0 1px 2px #0000001f, 0 14px 34px -14px #00000052;
 }
 
@@ -76,13 +89,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-radius: 50%;
   background: radial-gradient(closest-side, #fbfbfaee, #fbfbfa88 45%, transparent);
   filter: blur(18px);
-  animation: drift 80s ease-in-out infinite alternate;
 }
+.haze i { animation: drift 80s ease-in-out infinite alternate; }
 .haze i:nth-child(1) { width: 140vw; height: 22vh; left: -60vw; bottom: 22vh; opacity: .7; }
 .haze i:nth-child(2) { width: 120vw; height: 16vh; left: 10vw; bottom: 8vh; opacity: .65; animation-duration: 110s; animation-direction: alternate-reverse; }
 .haze i:nth-child(3) { width: 100vw; height: 30vh; left: -20vw; top: 18vh; opacity: .35; animation-duration: 140s; }
 @keyframes drift { from { transform: translateX(-12vw); } to { transform: translateX(22vw); } }
-@media (prefers-reduced-motion: reduce) { .haze i, .screen::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .haze i { animation: none; } }
+/* 글 쓰는 화면이 떠 있을 땐 뒤 배경을 멈춤 (글이 부드럽게 써지게) */
+body:has(.screen:not([hidden])) .haze, body:has(.screen:not([hidden])) .ink-bg { display: none; }
+body:has(#sheet:not([hidden])) .haze i { animation-play-state: paused; }
 
 /* ---------- 오늘 (상단 고정) ---------- */
 .todaybar {
@@ -162,7 +178,7 @@ h2 {
   display: block;
   padding: 6px 16px 3px;
   background-color: var(--paper-light);
-  background-image: url(textures/fiber.svg);
+  background-image: url(textures/fiber.webp); background-size: 420px 420px;
   font-family: var(--brush);
   font-size: 27px;
   line-height: 30px;
@@ -275,13 +291,12 @@ h2 {
 .screen {
   position: fixed; inset: 0; z-index: 78;
   overflow: auto;
-  background-attachment: local, local;
   animation: fadein .5s ease;
 }
 .screen::before {
   content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 42vh;
-  background: url(textures/ink.svg) right bottom / cover no-repeat;
-  mix-blend-mode: multiply; opacity: .85; pointer-events: none;
+  background: url(textures/ink.webp) right bottom / cover no-repeat;
+  opacity: .85; pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%); mask-image: linear-gradient(to bottom, transparent, #000 45%);
 }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
@@ -314,6 +329,13 @@ h2 {
 /* 첫 화면 알림 시간 */
 .alarm-set { margin-top: 36px; animation: lineIn 1s 2.5s ease both; }
 .alarm-set .eyebrow { color: var(--ink-soft); letter-spacing: .4em; }
+/* 질문 위 안내 */
+.guide {
+  margin: 0 0 30px; text-align: center; word-break: keep-all;
+  font-family: var(--serif); font-size: 15px; line-height: 1.7; color: var(--ink-soft);
+  animation: lineIn 1s 1.2s ease both;
+}
+.guide strong { display: block; font-weight: 400; font-size: 19px; color: var(--ink); }
 /* 세 질문 */
 .reflect { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
 .reflect li { animation: lineIn 1s ease both; }
@@ -329,13 +351,16 @@ h2 {
   padding: 10px 14px; min-height: 64px; caret-color: var(--seal);
 }
 .rq::placeholder { color: #66655f77; }
-.primary:disabled { background: #1d1d1c44; box-shadow: none; cursor: default; font-size: 22px; }
-@keyframes lineIn { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+.primary:disabled { background: #a3a3a0; box-shadow: none; cursor: default; font-size: 22px; }
+@keyframes lineIn { from { opacity: 0; } to { opacity: 1; } }
 .screen-actions { display: flex; gap: 10px; margin-top: auto; padding-top: 30px; position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); }
 .primary, .ghost {
   border-radius: 4px 6px 5px 7px; padding: 13px 18px;
   font-family: var(--brush); font-size: 26px; line-height: 1;
 }
+.screen-actions .ghost { flex: 0 0 auto; background: #f4f4f1; }
+.screen-actions button { white-space: nowrap; }
+@media (max-width: 380px) { .screen-actions button { padding-left: 12px; padding-right: 12px; } }
 .primary { flex: 1; border: 0; background: var(--ink); color: var(--paper-edge); box-shadow: 0 3px 10px #0003; }
 .primary:active { transform: translateY(1px); }
 .ghost { border: 1.5px solid var(--ink); background: #f4f4f1cc; }
@@ -422,6 +447,15 @@ h2 {
 .setting .lbl { flex: 1; }
 .setting .lbl small { display: block; color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
 .setting input[type=time] { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 4px; border: 1px solid #0003; background: #fbfbf9; }
+/* 글꼴 고르기 */
+.fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fonts button {
+  border: 1.5px solid var(--ink-faint); border-radius: 4px 6px 5px 7px; background: #fbfbf9aa;
+  padding: 8px 10px; text-align: left; min-width: 0;
+}
+.fonts button span { display: block; font-size: 25px; line-height: 32px; white-space: nowrap; overflow: hidden; }
+.fonts button small { font-size: 12px; color: var(--ink-soft); }
+.fonts button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .switch { width: 22px; height: 22px; accent-color: var(--ink); }
 .btn {
   display: block; width: 100%; margin-top: 10px;
